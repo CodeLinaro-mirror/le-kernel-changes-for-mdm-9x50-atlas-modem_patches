@@ -1,0 +1,125 @@
+From ec352281e1217e81ac29fada2fd2e506e4ef4488 Mon Sep 17 00:00:00 2001
+From: Stephanie Buser <sbuser@codeaurora.org>
+Date: Tue, 7 Aug 2018 16:27:13 -0700
+Subject: [PATCH] Added rmnet support for qmi_wwan.
+
+---
+ drivers/net/usb/qmi_wwan.c | 78 ++++++++++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 76 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/net/usb/qmi_wwan.c b/drivers/net/usb/qmi_wwan.c
+index 954495d..2bc280e 100644
+--- a/drivers/net/usb/qmi_wwan.c
++++ b/drivers/net/usb/qmi_wwan.c
+@@ -57,6 +57,7 @@ struct qmi_wwan_state {
+ 
+ enum qmi_wwan_flags {
+ 	QMI_WWAN_FLAG_RAWIP = 1 << 0,
++	QMI_WWAN_FLAG_QMAP_IP = 1 << 1,
+ };
+ 
+ static void qmi_wwan_netdev_setup(struct net_device *net)
+@@ -64,7 +65,16 @@ static void qmi_wwan_netdev_setup(struct net_device *net)
+ 	struct usbnet *dev = netdev_priv(net);
+ 	struct qmi_wwan_state *info = (void *)&dev->data;
+ 
+-	if (info->flags & QMI_WWAN_FLAG_RAWIP) {
++	if (info->flags & QMI_WWAN_FLAG_QMAP_IP) {
++		net->header_ops      = NULL;  /* No header */
++		net->type            = ARPHRD_NONE;
++		net->hard_header_len = 0;
++                net->mtu             = 1504; /* 1500 + 4 (QMAP header) */
++		net->addr_len        = 0;
++		net->flags           = IFF_POINTOPOINT | IFF_NOARP;
++                net->watchdog_timeo = 1000; /* 10 seconds? Referred to rmnet_usb_data */
++		netdev_dbg(net, "mode: QMAP IP\n");
++	} else if (info->flags & QMI_WWAN_FLAG_RAWIP) {
+ 		net->header_ops      = NULL;  /* No header */
+ 		net->type            = ARPHRD_NONE;
+ 		net->hard_header_len = 0;
+@@ -132,10 +142,66 @@ static ssize_t raw_ip_store(struct device *d,  struct device_attribute *attr, co
+ 	return len;
+ }
+ 
+-static DEVICE_ATTR_RW(raw_ip);
++static DEVICE_ATTR(raw_ip, (S_IWUSR | S_IRUGO), raw_ip_show, raw_ip_store);
++
++static ssize_t qmap_show(struct device *d, struct device_attribute *attr, char *buf)
++{
++	struct usbnet *dev = netdev_priv(to_net_dev(d));
++	struct qmi_wwan_state *info = (void *)&dev->data;
++
++	return sprintf(buf, "%c\n", info->flags & QMI_WWAN_FLAG_QMAP_IP ? 'Y' : 'N');
++}
++
++static ssize_t qmap_store(struct device *d,  struct device_attribute *attr, const char *buf, size_t len)
++{
++	struct usbnet *dev = netdev_priv(to_net_dev(d));
++	struct qmi_wwan_state *info = (void *)&dev->data;
++	bool enable;
++	int err;
++
++	if (strtobool(buf, &enable))
++		return -EINVAL;
++
++	/* no change? */
++	if (enable == (info->flags & QMI_WWAN_FLAG_QMAP_IP))
++		return len;
++
++	if (!rtnl_trylock())
++		return restart_syscall();
++
++	/* we don't want to modify a running netdev */
++	if (netif_running(dev->net)) {
++		netdev_err(dev->net, "Cannot change a running device\n");
++		rtnl_unlock();
++		return -EBUSY;
++	}
++
++	/* let other drivers deny the change */
++	err = call_netdevice_notifiers(NETDEV_PRE_TYPE_CHANGE, dev->net);
++	err = notifier_to_errno(err);
++	if (err) {
++		netdev_err(dev->net, "Type change was refused\n");
++		rtnl_unlock();
++		return err;
++	}
++
++	if (enable)
++		info->flags |= QMI_WWAN_FLAG_QMAP_IP;
++	else
++		info->flags &= ~QMI_WWAN_FLAG_QMAP_IP;
++	qmi_wwan_netdev_setup(dev->net);
++	call_netdevice_notifiers(NETDEV_POST_TYPE_CHANGE, dev->net);
++
++	rtnl_unlock();
++	return len;
++}
++
++static DEVICE_ATTR(qmap, (S_IWUSR | S_IRUGO), qmap_show, qmap_store);
++
+ 
+ static struct attribute *qmi_wwan_sysfs_attrs[] = {
+ 	&dev_attr_raw_ip.attr,
++	&dev_attr_qmap.attr,
+ 	NULL,
+ };
+ 
+@@ -177,6 +243,14 @@ static int qmi_wwan_rx_fixup(struct usbnet *dev, struct sk_buff *skb)
+ 	if (skb->len < dev->net->hard_header_len)
+ 		return 0;
+ 
++        /* For QMAP */
++        if (info->flags & QMI_WWAN_FLAG_QMAP_IP)
++        {
++          skb->dev = dev->net; /* normally set by eth_type_trans */
++          skb->protocol = htons(ETH_P_MAP);
++          return 1;
++        }
++
+ 	switch (skb->data[0] & 0xf0) {
+ 	case 0x40:
+ 		proto = htons(ETH_P_IP);
+-- 
+2.9.5
+
