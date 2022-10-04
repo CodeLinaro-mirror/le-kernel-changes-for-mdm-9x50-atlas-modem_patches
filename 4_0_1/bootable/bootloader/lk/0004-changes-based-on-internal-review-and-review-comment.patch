@@ -1,0 +1,69 @@
+From 902695a7cecb78032926c5184e358362d144d2fa Mon Sep 17 00:00:00 2001
+From: Stephanie Buser <quic_sbuser@quicinc.com>
+Date: Wed, 4 May 2022 19:23:30 -0700
+Subject: [PATCH 3/3] changes based on internal review and review comment
+
+---
+ platform/msm_shared/qc_version.h | 19 +++++++++++++++++++
+ platform/msm_shared/smem.c       |  5 +++--
+ 2 files changed, 22 insertions(+), 2 deletions(-)
+ create mode 100644 platform/msm_shared/qc_version.h
+
+diff --git a/platform/msm_shared/qc_version.h b/platform/msm_shared/qc_version.h
+new file mode 100644
+index 0000000..74f1b8a
+--- /dev/null
++++ b/platform/msm_shared/qc_version.h
+@@ -0,0 +1,19 @@
++#ifndef __ARCH_ARM_MACH_MSM_QC_VERSION_H
++#define __ARCH_ARM_MACH_MSM_QC_VERSION_H
++/*==============================================================================
++  FILE:        qc_version.h
++
++  OVERVIEW:    This header file contains APPS Image version string 
++
++  DEPENDENCIES: - None
++
++    Copyright (c) 2022 Qualcomm Technologies, Inc.
++    All Rights Reserved.
++    Confidential and Proprietary - Qualcomm Technologies, Inc.
++==============================================================================*/
++
++#include <sys/types.h>
++
++const char *qc_version = "09:ABOOT.OW.1.0-00001-M9655_APPS_3_5_1_09_2K";
++
++#endif /* __ARCH_ARM_MACH_MSM_QC_VERSION_H */
+diff --git a/platform/msm_shared/smem.c b/platform/msm_shared/smem.c
+index b303af8..aa66a3c 100644
+--- a/platform/msm_shared/smem.c
++++ b/platform/msm_shared/smem.c
+@@ -36,6 +36,8 @@
+ 
+ #include "smem.h"
+ 
++#include "qc_version.h"
++
+ static struct smem *smem;
+ 
+ const char *hw_platform[] = {
+@@ -56,7 +58,6 @@ const char *hw_platform[] = {
+ 	[HW_PLATFORM_SBC] = "SBC",
+ };
+ 
+-static char *qc_version  = "09:ABOOT.OW.1.0-00001-M9655";
+ 
+ /* DYNAMIC SMEM REGION feature enables LK to dynamically
+  * read the SMEM addr info from TCSR register or IMEM location.
+@@ -195,7 +196,7 @@ smem_read_alloc_entry_offset(smem_mem_type_t type, void *buf, int len,
+ void image_version(void)
+ {
+ 	uint32 smem_block_size = NULL;
+-    void *smem_image_addr = NULL;
++    	void *smem_image_addr = NULL;
+ 	
+ 	smem_image_addr = smem_get_alloc_entry(SMEM_IMAGE_VERSION_TABLE, &smem_block_size);
+ 	
+-- 
+1.9.1
+

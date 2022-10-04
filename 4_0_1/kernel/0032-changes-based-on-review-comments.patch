@@ -1,0 +1,54 @@
+From 08866e72a622373e57fc893f178dffc2241d8a53 Mon Sep 17 00:00:00 2001
+From: Stephanie Buser <quic_sbuser@quicinc.com>
+Date: Wed, 4 May 2022 19:17:00 -0700
+Subject: [PATCH 3/3] changes based on review comments
+
+---
+ drivers/soc/qcom/qc_version.h | 4 ++--
+ drivers/soc/qcom/smem.c       | 5 ++---
+ 2 files changed, 4 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/soc/qcom/qc_version.h b/drivers/soc/qcom/qc_version.h
+index d2ad113..91906d4 100644
+--- a/drivers/soc/qcom/qc_version.h
++++ b/drivers/soc/qcom/qc_version.h
+@@ -1,7 +1,7 @@
+ #ifndef __ARCH_ARM_MACH_MSM_QC_VERSION_H
+ #define __ARCH_ARM_MACH_MSM_QC_VERSION_H
+ /*==============================================================================
+-  FILE:        base_library.h
++  FILE:        qc_version.h
+ 
+   OVERVIEW:    This header file contains APPS Image version string 
+ 
+@@ -14,6 +14,6 @@
+ 
+ #include <linux/types.h>
+ 
+-char *qc_version = "10:LE.BR.1.3.1-04210-9x50-1";
++const char *qc_version = "10:LE.BR.1.3.1-03010-9x50-1_APPS_3_5_1_09_2K";
+ 
+ #endif /* __ARCH_ARM_MACH_MSM_QC_VERSION_H */
+diff --git a/drivers/soc/qcom/smem.c b/drivers/soc/qcom/smem.c
+index 2d447a8..a2c3d98 100644
+--- a/drivers/soc/qcom/smem.c
++++ b/drivers/soc/qcom/smem.c
+@@ -1518,13 +1518,12 @@ void image_version(void)
+ 		LOG_ERR("%s: Unable to read smem image version base address\n", __func__);
+ 	}
+ 	smem_image_addr += SMEM_IMAGE_VERSION_PARTITION_APPS * SMEM_IMAGE_VERSION_SINGLE_BLOCK_SIZE;
+-    snprintf(smem_image_addr, SMEM_IMAGE_VERSION_NAME_SIZE, "%-.75s", qc_version);
++    	snprintf(smem_image_addr, SMEM_IMAGE_VERSION_NAME_SIZE, "%-.75s", qc_version);
+ }
+ 
+ char *get_image_version_base_address(void)
+ {
+-	return smem_find(SMEM_IMAGE_VERSION_TABLE,
+-				SMEM_IMAGE_VERSION_SIZE, 0, SMEM_ANY_HOST_FLAG);
++	return smem_find(SMEM_IMAGE_VERSION_TABLE, SMEM_IMAGE_VERSION_SIZE, 0, SMEM_ANY_HOST_FLAG);
+ }
+ 
+ arch_initcall(msm_smem_init);
+-- 
+1.9.1
+
