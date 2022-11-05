@@ -1,0 +1,24 @@
+From b5a31fd6fbf93eb408a7f6a1bd27fa026de2aeda Mon Sep 17 00:00:00 2001
+From: Stephanie Buser <quic_sbuser@quicinc.com>
+Date: Thu, 27 Oct 2022 16:49:27 -0700
+Subject: [PATCH 2/2] err variable bug fix
+
+---
+ updater/updater.c | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/updater/updater.c b/updater/updater.c
+index eab477c..f4b1c22 100644
+--- a/updater/updater.c
++++ b/updater/updater.c
+@@ -68,7 +68,6 @@ int main(int argc, char** argv) {
+ 
+     char* package_data = argv[3];
+     ZipArchive za;
+-    int err;
+     err = mzOpenZipArchive(package_data, &za);
+     if (err != 0) {
+         fprintf(stderr, "failed to open package %s: %s\n",
+-- 
+1.9.1
+
